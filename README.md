@@ -417,11 +417,9 @@ MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## Credits
 
-Originally created by [Adi Ben Matitiau](https://github.com/adibenmati).
+Originally inspired by [node-red-mongo-storage-plugin](https://github.com/adibenmati/node-red-mongo-storage-plugin) by [Adi Ben Matitiau](https://github.com/adibenmati) and [node-red-flows-mongo](https://github.com/freefoote/node-red-flows-mongo).
 
-Inspired by [node-red-flows-mongo](https://github.com/freefoote/node-red-flows-mongo).
-
-Multi-database support and continued development by [srmurali002](https://github.com/srmurali002).
+Multi-database support and continued development by [Muralidhar Reddy Challa](https://github.com/srmurali002).
 
 ## Support
 

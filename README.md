@@ -15,7 +15,7 @@ A flexible storage plugin for Node-RED that supports multiple database backends 
 ## Installation
 
 ```bash
-npm install node-red-storage-plugin
+npm install node-red-contrib-db-storage
 ```
 
 ### Database-specific dependencies
@@ -42,7 +42,7 @@ npm install pg
 
 ```javascript
 const settings = {
-    storageModule: require('node-red-storage-plugin'),
+    storageModule: require('node-red-contrib-db-storage'),
     storageModuleOptions: {
         type: 'mongodb',
         url: 'mongodb://localhost:27017',
@@ -55,7 +55,7 @@ const settings = {
 
 ```javascript
 const settings = {
-    storageModule: require('node-red-storage-plugin'),
+    storageModule: require('node-red-contrib-db-storage'),
     storageModuleOptions: {
         type: 'postgres',
         url: 'postgresql://user:password@localhost:5432/nodered'
@@ -83,7 +83,7 @@ const settings = {
     userDir: './user',
 
     // Storage Plugin Configuration
-    storageModule: require('node-red-storage-plugin'),
+    storageModule: require('node-red-contrib-db-storage'),
     storageModuleOptions: {
         type: 'mongodb',  // or 'postgres'
         url: 'mongodb://localhost:27017',
@@ -138,7 +138,7 @@ storageModuleOptions: {
 
 ```javascript
 const settings = {
-    storageModule: require('node-red-storage-plugin'),
+    storageModule: require('node-red-contrib-db-storage'),
     storageModuleOptions: {
         type: process.env.DB_TYPE || 'mongodb',
         url: process.env.DATABASE_URL || 'mongodb://localhost:27017',
@@ -173,7 +173,7 @@ The plugin implements the Node-RED storage module interface:
 You can create your own database adapter by extending the `DatabaseAdapter` class:
 
 ```javascript
-const { DatabaseAdapter } = require('node-red-storage-plugin/adapters');
+const { DatabaseAdapter } = require('node-red-contrib-db-storage/adapters');
 
 class MyCustomAdapter extends DatabaseAdapter {
     async connect() {
@@ -207,7 +207,7 @@ class MyCustomAdapter extends DatabaseAdapter {
 ### Setup
 
 ```bash
-git clone https://github.com/srmurali002/node-red-storage-plugin.git
+git clone https://github.com/srmurali002/node-red-contrib-db-storage.git
 cd node-red-storage-plugin
 npm install
 ```
@@ -221,7 +221,7 @@ npm test
 ### Project Structure
 
 ```
-node-red-storage-plugin/
+node-red-contrib-db-storage/
 ├── index.js                    # Main module
 ├── constants.js                # Default configuration
 ├── adapters/
@@ -295,4 +295,4 @@ Multi-database support and continued development by [srmurali002](https://github
 
 ## Support
 
-If you encounter any issues or have questions, please [open an issue](https://github.com/srmurali002/node-red-storage-plugin/issues).
+If you encounter any issues or have questions, please [open an issue](https://github.com/srmurali002/node-red-contrib-db-storage/issues).

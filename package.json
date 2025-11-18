@@ -1,5 +1,5 @@
 {
-  "name": "node-red-storage-plugin",
+  "name": "node-red-contrib-db-storage",
   "version": "0.2.0",
   "description": "Node-RED storage plugin with support for MongoDB, PostgreSQL, and other databases",
   "main": "index.js",
@@ -8,7 +8,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/srmurali002/node-red-storage-plugin.git"
+    "url": "git+https://github.com/srmurali002/node-red-contrib-db-storage.git"
   },
   "keywords": [
     "node-red",
@@ -24,9 +24,9 @@
   ],
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/srmurali002/node-red-storage-plugin/issues"
+    "url": "https://github.com/srmurali002/node-red-contrib-db-storage/issues"
   },
-  "homepage": "https://github.com/srmurali002/node-red-storage-plugin#readme",
+  "homepage": "https://github.com/srmurali002/node-red-contrib-db-storage#readme",
   "engines": {
     "node": ">=10.0.0"
   },

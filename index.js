@@ -1,63 +1,112 @@
 const constants = require("./constants");
-const MongoHandler = require("./MongoHandler");
-
+const { AdapterFactory } = require("./adapters");
 
 var settings;
-var mongoHandler;
+var adapter;
 
-var storageModule = {    
+var storageModule = {
     init: function(_settings) {
         settings = _settings;
-        if(settings.storageModuleOptions == null || settings.storageModuleOptions.mongoUrl == null || settings.storageModuleOptions.database == null){
-            throw new Error("mongo storage module's required parameters are not defined");
-        }        
 
+        // Validate required options
+        if (settings.storageModuleOptions == null) {
+            throw new Error("storageModuleOptions is required");
+        }
+
+        const options = settings.storageModuleOptions;
+
+        // Determine database type and URL
+        let dbType, dbUrl, dbName;
+
+        if (options.type) {
+            // New configuration format with explicit type
+            dbType = options.type;
+            dbUrl = options.url;
+            dbName = options.database;
+        } else if (options.mongoUrl) {
+            // Legacy MongoDB configuration for backward compatibility
+            dbType = 'mongodb';
+            dbUrl = options.mongoUrl;
+            dbName = options.database;
+        } else if (options.postgresUrl) {
+            // PostgreSQL configuration
+            dbType = 'postgres';
+            dbUrl = options.postgresUrl;
+            dbName = options.database;
+        } else {
+            throw new Error("Database URL is required. Provide 'url' with 'type', or 'mongoUrl'/'postgresUrl'");
+        }
+
+        if (!dbUrl) {
+            throw new Error("Database URL is required");
+        }
+
+        if (!dbName && dbType === 'mongodb') {
+            throw new Error("Database name is required for MongoDB");
+        }
+
+        // Set up collection names
         this.collectionNames = Object.assign({}, constants.DefaultCollectionNames);
-        if(settings.storageModuleOptions.collectionNames != null){
-            for(let settingsColName of Object.keys(settings.storageModuleOptions.collectionNames)){
-                this.collectionNames[settingsColName] = settings.storageModuleOptions.collectionNames[settingsColName];
+        if (options.collectionNames != null) {
+            for (let name of Object.keys(options.collectionNames)) {
+                this.collectionNames[name] = options.collectionNames[name];
             }
         }
-                
-        mongoHandler = new MongoHandler(settings.storageModuleOptions.mongoUrl, settings.storageModuleOptions.database);
-        return mongoHandler.connect();
+
+        // Create adapter
+        adapter = AdapterFactory.create(dbType, {
+            url: dbUrl,
+            database: dbName
+        });
+
+        return adapter.connect();
     },
 
     getFlows: function() {
-        return mongoHandler.findAll(this.collectionNames.flows);
+        return adapter.findAll(this.collectionNames.flows);
     },
 
     saveFlows: function(flows) {
-        return mongoHandler.saveAll(this.collectionNames.flows, flows);
+        return adapter.saveAll(this.collectionNames.flows, flows);
     },
 
     getCredentials: function() {
-        return mongoHandler.findAll(this.collectionNames.credentials);
+        return adapter.findAll(this.collectionNames.credentials);
     },
 
     saveCredentials: function(credentials) {
-        return mongoHandler.saveAll(this.collectionNames.credentials, credentials);
+        return adapter.saveAll(this.collectionNames.credentials, credentials);
     },
 
     getSettings: function() {
-        return mongoHandler.findAll(this.collectionNames.settings);
+        return adapter.findAll(this.collectionNames.settings);
     },
+
     saveSettings: function(settings) {
-        return mongoHandler.saveAll(this.collectionNames.settings, settings);
+        return adapter.saveAll(this.collectionNames.settings, settings);
     },
+
     getSessions: function() {
-        return mongoHandler.findAll(this.collectionNames.sessions);
+        return adapter.findAll(this.collectionNames.sessions);
     },
+
     saveSessions: function(sessions) {
-        return mongoHandler.saveAll(this.collectionNames.sessions, sessions);
+        return adapter.saveAll(this.collectionNames.sessions, sessions);
     },
 
     getLibraryEntry: function(type, path) {
-        return mongoHandler.findOneByPath(type, path);
+        return adapter.findOneByPath(type, path);
     },
 
     saveLibraryEntry: function(type, path, meta, body) {
-        return mongoHandler.saveOrUpdateByPath(type, path, meta, body) ;
+        return adapter.saveOrUpdateByPath(type, path, meta, body);
+    },
+
+    close: function() {
+        if (adapter) {
+            return adapter.close();
+        }
+        return Promise.resolve();
     }
 };
 

@@ -1,38 +1,62 @@
 {
-  "name": "node-red-mongo-storage-plugin",
-  "version": "0.1.3",
-  "description": "Node Red Mongo Storage Plugin",
+  "name": "node-red-storage-plugin",
+  "version": "0.2.0",
+  "description": "Node-RED storage plugin with support for MongoDB, PostgreSQL, and other databases",
   "main": "index.js",
   "scripts": {
     "test": "jest --coverage"
   },
   "repository": {
     "type": "git",
-    "url": "adibenmati/node-red-mongo-storage-plugin.git"
+    "url": "git+https://github.com/srmurali002/node-red-storage-plugin.git"
   },
   "keywords": [
     "node-red",
-    "mongo"
+    "storage",
+    "mongodb",
+    "postgres",
+    "postgresql",
+    "database"
   ],
-  "author": "Adi Ben Matitiau",
+  "author": "srmurali002",
+  "contributors": [
+    "Adi Ben Matitiau"
+  ],
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/adibenmati/node-red-mongo-storage-plugin/issues"
+    "url": "https://github.com/srmurali002/node-red-storage-plugin/issues"
   },
-  "homepage": "https://github.com/adibenmati/node-red-mongo-storage-plugin",
+  "homepage": "https://github.com/srmurali002/node-red-storage-plugin#readme",
+  "engines": {
+    "node": ">=10.0.0"
+  },
   "dependencies": {
-    "mongodb": "^3.4.1",
-    "when": "^3.7.3"
+    "mongodb": "^3.4.1"
+  },
+  "optionalDependencies": {
+    "pg": "^8.11.0"
   },
   "devDependencies": {
     "jest": "^29.7.0"
+  },
+  "peerDependencies": {
+    "pg": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "pg": {
+      "optional": true
+    }
   },
   "jest": {
     "testEnvironment": "node",
     "coverageDirectory": "coverage",
     "collectCoverageFrom": [
       "*.js",
+      "adapters/**/*.js",
       "!jest.config.js"
+    ],
+    "testMatch": [
+      "**/*.test.js"
     ]
   }
 }

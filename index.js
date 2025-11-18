@@ -12,7 +12,7 @@ var storageModule = {
             throw new Error("mongo storage module's required parameters are not defined");
         }        
 
-        this.collectionNames = Object.assign(constants.DefaultCollectionNames);
+        this.collectionNames = Object.assign({}, constants.DefaultCollectionNames);
         if(settings.storageModuleOptions.collectionNames != null){
             for(let settingsColName of Object.keys(settings.storageModuleOptions.collectionNames)){
                 this.collectionNames[settingsColName] = settings.storageModuleOptions.collectionNames[settingsColName];

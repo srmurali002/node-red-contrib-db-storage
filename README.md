@@ -53,7 +53,13 @@ credit to: freefoote for creating the npm package node-red-flows-mongo which hel
 
 
 
-TODO
+Testing
 -----
-1.Add tests
-2.Create an abstraction over mongoHandler for reusing with different types of databases.
+Run tests with:
+```bash
+npm test
+```
+
+Future Improvements
+-----
+- Create an abstraction over mongoHandler for reusing with different types of databases.

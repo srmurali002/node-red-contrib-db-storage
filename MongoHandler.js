@@ -50,18 +50,14 @@ let MongoHandler = class MongoHandler {
 
   saveAll(collectionName, objects) {
     return Promise(async (resolve, reject) => {
-      try {           
-        await this.dropCollectionIfExists(collectionName);        
-        
+      try {
+        await this.dropCollectionIfExists(collectionName);
+
         if(objects.length > 0){
-        let bulk = this.dbInstace.collection(collectionName).initializeUnorderedBulkOp();          
-          objects.forEach((obj) => {
-            bulk.insert(obj);
-          });                  
-          bulk.execute();
+          await this.dbInstace.collection(collectionName).insertMany(objects);
         }
 
-        resolve();        
+        resolve();
       } catch (ex) {
         reject(ex);
       }
@@ -109,30 +105,22 @@ let MongoHandler = class MongoHandler {
   saveOrUpdateByPath(collectionName, path, meta, body) {
     return Promise((resolve, reject) => {
       try {
+        const storageDocument = {
+          path: path,
+          meta: JSON.stringify(meta),
+          body: JSON.stringify(body)
+        };
+
         this.dbInstace.collection(collectionName)
-          .findOne({              
-              path: path
-            },
-            function (err, storageDocument) {
+          .replaceOne(
+            { path: path },
+            storageDocument,
+            { upsert: true },
+            function (err, result) {
               if (err) {
                 reject(err);
               } else {
-                if (storageDocument == null) {
-                  storageDocument = {                    
-                    path: path
-                  };
-                }
-
-                storageDocument.meta = JSON.stringify(meta);
-                storageDocument.body = JSON.stringify(body);
-
-                storageDocument.save(function (err, storageDocument) {
-                  if (err) {
-                    reject(err);
-                  } else {
-                    resolve();
-                  }
-                });
+                resolve();
               }
             }
           );

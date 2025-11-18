@@ -214,8 +214,41 @@ npm install
 
 ### Running Tests
 
+**Unit Tests** (with mocks, no database required):
 ```bash
 npm test
+# or
+npm run test:unit
+```
+
+**Integration Tests** (require running databases):
+```bash
+# Start test databases
+npm run docker:up
+
+# Run all integration tests
+npm run test:integration
+
+# Run MongoDB integration tests only
+npm run test:integration:mongo
+
+# Run PostgreSQL integration tests only
+npm run test:integration:postgres
+
+# Run all tests (unit + integration)
+npm run test:all
+
+# Stop test databases
+npm run docker:down
+```
+
+**Environment Variables for Integration Tests:**
+```bash
+MONGO_URL=mongodb://localhost:27017
+MONGO_DATABASE=nodered_test
+POSTGRES_URL=postgresql://nodered:nodered@localhost:5432/nodered_test
+TEST_DATABASES=mongodb,postgres  # or just one
+SKIP_INTEGRATION=true  # skip integration tests
 ```
 
 ### Project Structure
@@ -234,6 +267,103 @@ node-red-contrib-db-storage/
 │   └── node-red-app.js        # Example application
 └── package.json
 ```
+
+## Troubleshooting
+
+### Common Issues
+
+#### "storageModuleOptions is required"
+**Cause:** The settings object passed to Node-RED is missing the `storageModuleOptions` property.
+
+**Solution:** Ensure your settings include the required options:
+```javascript
+const settings = {
+    storageModule: require('node-red-contrib-db-storage'),
+    storageModuleOptions: {
+        type: 'mongodb',
+        url: 'mongodb://localhost:27017',
+        database: 'nodered'
+    }
+};
+```
+
+#### "Database URL is required"
+**Cause:** No database URL was provided in the configuration.
+
+**Solution:** Provide either:
+- `url` with `type` (new format)
+- `mongoUrl` (legacy MongoDB format)
+- `postgresUrl` (legacy PostgreSQL format)
+
+#### "Database name is required for MongoDB"
+**Cause:** MongoDB requires a database name but none was provided.
+
+**Solution:** Add the `database` property to your options:
+```javascript
+storageModuleOptions: {
+    type: 'mongodb',
+    url: 'mongodb://localhost:27017',
+    database: 'nodered'  // Required for MongoDB
+}
+```
+
+#### "PostgreSQL adapter requires the 'pg' package"
+**Cause:** The `pg` package is not installed but you're trying to use PostgreSQL.
+
+**Solution:** Install the PostgreSQL driver:
+```bash
+npm install pg
+```
+
+#### Connection Timeouts
+**Cause:** Database server is not running or not accessible.
+
+**Solutions:**
+1. Verify the database server is running
+2. Check the connection URL is correct
+3. Ensure network/firewall allows the connection
+4. For Docker, ensure the container is healthy:
+   ```bash
+   docker ps
+   docker logs <container-name>
+   ```
+
+#### Data Not Persisting
+**Cause:** Multiple Node-RED instances using the same database, or data being overwritten.
+
+**Solutions:**
+1. Use unique collection names for each Node-RED instance
+2. Check that `saveFlows()` is being called on deploy
+3. Verify database connection is still active
+
+### Debug Mode
+
+Enable debug logging by setting the `DEBUG` environment variable:
+```bash
+DEBUG=* node your-app.js
+```
+
+### Database-Specific Issues
+
+#### MongoDB: "MongoNetworkError"
+- Check MongoDB is running: `mongosh --eval "db.runCommand('ping')"`
+- Verify connection string format: `mongodb://[user:pass@]host[:port]`
+
+#### PostgreSQL: "ECONNREFUSED"
+- Check PostgreSQL is running: `pg_isready`
+- Verify connection string format: `postgresql://user:pass@host:port/database`
+- Ensure the database exists: `psql -l`
+
+### Getting Help
+
+If you're still experiencing issues:
+1. Check [existing issues](https://github.com/srmurali002/node-red-contrib-db-storage/issues)
+2. Create a new issue with:
+   - Node.js version
+   - Node-RED version
+   - Database type and version
+   - Full error message and stack trace
+   - Configuration (without sensitive data)
 
 ## Changelog
 
@@ -255,13 +385,13 @@ node-red-contrib-db-storage/
 
 ## Roadmap
 
+- [x] Integration tests
 - [ ] MySQL/MariaDB adapter
 - [ ] SQLite adapter
 - [ ] Redis adapter (for sessions)
 - [ ] Connection pooling configuration
 - [ ] Retry logic for connection failures
 - [ ] TypeScript definitions
-- [ ] Integration tests
 
 ## Contributing
 

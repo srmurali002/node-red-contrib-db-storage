@@ -518,11 +518,12 @@ If you're still experiencing issues:
 - [x] SQLite adapter
 - [x] Adapter registry pattern
 - [x] Input validation and security
-- [ ] Redis adapter (for sessions)
+- [ ] Redis adapter
 - [ ] Connection pooling configuration
 - [ ] Retry logic for connection failures
 - [ ] TypeScript definitions
 - [ ] Migration utilities between databases
+- [ ] Per-data-type adapter configuration (e.g., Redis for sessions, PostgreSQL for flows)
 
 ## Contributing
 

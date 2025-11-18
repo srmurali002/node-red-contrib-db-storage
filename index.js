@@ -1,21 +1,23 @@
 const constants = require("./constants");
 const { AdapterFactory } = require("./adapters");
+const { UrlParser } = require("./utils");
 
-var settings;
-var adapter;
+/**
+ * Storage module for Node-RED with pluggable database backends.
+ * Encapsulates adapter and settings state within the module closure.
+ */
+var storageModule = (function() {
+    // Private state encapsulated in closure
+    let _settings = null;
+    let _adapter = null;
+    let _collectionNames = null;
 
-var storageModule = {
-    init: function(_settings) {
-        settings = _settings;
-
-        // Validate required options
-        if (settings.storageModuleOptions == null) {
-            throw new Error("storageModuleOptions is required");
-        }
-
-        const options = settings.storageModuleOptions;
-
-        // Determine database type and URL
+    /**
+     * Parse configuration options and extract database connection details
+     * @param {Object} options - Storage module options
+     * @returns {Object} Parsed configuration with dbType, dbUrl, dbName
+     */
+    function parseConfiguration(options) {
         let dbType, dbUrl, dbName;
 
         if (options.type) {
@@ -43,29 +45,7 @@ var storageModule = {
 
         // Extract database name from URL if not provided
         if (!dbName) {
-            const dbTypeLower = dbType.toLowerCase();
-
-            // For PostgreSQL and MySQL: extract from connection URL
-            // Format: postgresql://user:password@host:port/database or mysql://user:password@host:port/database
-            if (dbTypeLower === 'postgres' || dbTypeLower === 'postgresql' || dbTypeLower === 'pg' ||
-                dbTypeLower === 'mysql' || dbTypeLower === 'mariadb') {
-                const match = dbUrl.match(/\/([^/?]+)(?:\?|$)/);
-                if (match && match[1]) {
-                    dbName = match[1];
-                }
-            }
-            // For SQLite: use the filename as database name
-            else if (dbTypeLower === 'sqlite' || dbTypeLower === 'sqlite3') {
-                let filePath = dbUrl;
-                if (filePath.startsWith('sqlite://')) {
-                    filePath = filePath.replace('sqlite://', '');
-                } else if (filePath.startsWith('file://')) {
-                    filePath = filePath.replace('file://', '');
-                }
-                // Extract filename without extension as database name
-                const fileName = filePath.split('/').pop();
-                dbName = fileName.replace(/\.[^/.]+$/, '') || 'sqlite';
-            }
+            dbName = UrlParser.extractDatabaseName(dbType, dbUrl);
         }
 
         // Standardized interface requires database name for all adapters
@@ -73,69 +53,102 @@ var storageModule = {
             throw new Error("Database name is required. Provide 'database' in configuration or include it in the connection URL");
         }
 
-        // Set up collection names
-        this.collectionNames = Object.assign({}, constants.DefaultCollectionNames);
+        return { dbType, dbUrl, dbName };
+    }
+
+    /**
+     * Initialize collection names from configuration
+     * @param {Object} options - Storage module options
+     * @returns {Object} Collection names mapping
+     */
+    function initializeCollectionNames(options) {
+        const collectionNames = Object.assign({}, constants.DefaultCollectionNames);
         if (options.collectionNames != null) {
             for (let name of Object.keys(options.collectionNames)) {
-                this.collectionNames[name] = options.collectionNames[name];
+                collectionNames[name] = options.collectionNames[name];
             }
         }
-
-        // Create adapter
-        adapter = AdapterFactory.create(dbType, {
-            url: dbUrl,
-            database: dbName
-        });
-
-        return adapter.connect();
-    },
-
-    getFlows: function() {
-        return adapter.findAll(this.collectionNames.flows);
-    },
-
-    saveFlows: function(flows) {
-        return adapter.saveAll(this.collectionNames.flows, flows);
-    },
-
-    getCredentials: function() {
-        return adapter.findAll(this.collectionNames.credentials);
-    },
-
-    saveCredentials: function(credentials) {
-        return adapter.saveAll(this.collectionNames.credentials, credentials);
-    },
-
-    getSettings: function() {
-        return adapter.findAll(this.collectionNames.settings);
-    },
-
-    saveSettings: function(settings) {
-        return adapter.saveAll(this.collectionNames.settings, settings);
-    },
-
-    getSessions: function() {
-        return adapter.findAll(this.collectionNames.sessions);
-    },
-
-    saveSessions: function(sessions) {
-        return adapter.saveAll(this.collectionNames.sessions, sessions);
-    },
-
-    getLibraryEntry: function(type, path) {
-        return adapter.findOneByPath(type, path);
-    },
-
-    saveLibraryEntry: function(type, path, meta, body) {
-        return adapter.saveOrUpdateByPath(type, path, meta, body);
-    },
-
-    close: function() {
-        if (adapter) {
-            return adapter.close();
-        }
-        return Promise.resolve();
+        return collectionNames;
     }
-};
+
+    return {
+        init: function(settings) {
+            _settings = settings;
+
+            // Validate required options
+            if (_settings.storageModuleOptions == null) {
+                throw new Error("storageModuleOptions is required");
+            }
+
+            const options = _settings.storageModuleOptions;
+
+            // Parse configuration
+            const { dbType, dbUrl, dbName } = parseConfiguration(options);
+
+            // Set up collection names
+            _collectionNames = initializeCollectionNames(options);
+
+            // Create adapter
+            _adapter = AdapterFactory.create(dbType, {
+                url: dbUrl,
+                database: dbName
+            });
+
+            return _adapter.connect();
+        },
+
+        // Expose collection names for external access
+        get collectionNames() {
+            return _collectionNames;
+        },
+
+        getFlows: function() {
+            return _adapter.findAll(_collectionNames.flows);
+        },
+
+        saveFlows: function(flows) {
+            return _adapter.saveAll(_collectionNames.flows, flows);
+        },
+
+        getCredentials: function() {
+            return _adapter.findAll(_collectionNames.credentials);
+        },
+
+        saveCredentials: function(credentials) {
+            return _adapter.saveAll(_collectionNames.credentials, credentials);
+        },
+
+        getSettings: function() {
+            return _adapter.findAll(_collectionNames.settings);
+        },
+
+        saveSettings: function(settings) {
+            return _adapter.saveAll(_collectionNames.settings, settings);
+        },
+
+        getSessions: function() {
+            return _adapter.findAll(_collectionNames.sessions);
+        },
+
+        saveSessions: function(sessions) {
+            return _adapter.saveAll(_collectionNames.sessions, sessions);
+        },
+
+        getLibraryEntry: function(type, path) {
+            return _adapter.findOneByPath(type, path);
+        },
+
+        saveLibraryEntry: function(type, path, meta, body) {
+            return _adapter.saveOrUpdateByPath(type, path, meta, body);
+        },
+
+        close: function() {
+            if (_adapter) {
+                return _adapter.close();
+            }
+            return Promise.resolve();
+        }
+    };
+})();
 
 module.exports = storageModule;

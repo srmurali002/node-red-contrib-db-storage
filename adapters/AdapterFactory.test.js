@@ -111,7 +111,87 @@ describe('AdapterFactory', () => {
       expect(types).toContain('postgres');
       expect(types).toContain('mysql');
       expect(types).toContain('sqlite');
-      expect(types.length).toBe(4);
+    });
+  });
+
+  describe('registry functionality', () => {
+    // Create a mock adapter class for testing
+    class MockAdapter {
+      constructor(config) {
+        this.config = config;
+      }
+    }
+
+    afterEach(() => {
+      // Clean up any registered test adapters
+      AdapterFactory.unregister('testdb');
+      AdapterFactory.unregister('testdb2');
+    });
+
+    describe('register', () => {
+      it('should register a new adapter type', () => {
+        AdapterFactory.register('testdb', MockAdapter);
+
+        expect(AdapterFactory.isRegistered('testdb')).toBe(true);
+      });
+
+      it('should register multiple aliases for the same adapter', () => {
+        AdapterFactory.register(['testdb', 'testdb2'], MockAdapter);
+
+        expect(AdapterFactory.isRegistered('testdb')).toBe(true);
+        expect(AdapterFactory.isRegistered('testdb2')).toBe(true);
+      });
+
+      it('should create instances from registered adapter', () => {
+        AdapterFactory.register('testdb', MockAdapter);
+
+        const adapter = AdapterFactory.create('testdb', {
+          url: 'test://localhost',
+          database: 'test'
+        });
+
+        expect(adapter).toBeInstanceOf(MockAdapter);
+        expect(adapter.config.database).toBe('test');
+      });
+
+      it('should be case insensitive when registering', () => {
+        AdapterFactory.register('TestDB', MockAdapter);
+
+        expect(AdapterFactory.isRegistered('testdb')).toBe(true);
+        expect(AdapterFactory.isRegistered('TESTDB')).toBe(true);
+      });
+    });
+
+    describe('unregister', () => {
+      it('should unregister an adapter type', () => {
+        AdapterFactory.register('testdb', MockAdapter);
+        expect(AdapterFactory.isRegistered('testdb')).toBe(true);
+
+        AdapterFactory.unregister('testdb');
+        expect(AdapterFactory.isRegistered('testdb')).toBe(false);
+      });
+
+      it('should not throw when unregistering non-existent type', () => {
+        expect(() => {
+          AdapterFactory.unregister('nonexistent');
+        }).not.toThrow();
+      });
+    });
+
+    describe('isRegistered', () => {
+      it('should return true for registered types', () => {
+        expect(AdapterFactory.isRegistered('mongodb')).toBe(true);
+        expect(AdapterFactory.isRegistered('postgres')).toBe(true);
+      });
+
+      it('should return false for unregistered types', () => {
+        expect(AdapterFactory.isRegistered('nonexistent')).toBe(false);
+      });
+
+      it('should be case insensitive', () => {
+        expect(AdapterFactory.isRegistered('MONGODB')).toBe(true);
+        expect(AdapterFactory.isRegistered('PostgreSQL')).toBe(true);
+      });
     });
   });
 });

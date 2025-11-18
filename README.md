@@ -1,32 +1,73 @@
-# Node-RED MongoDB Storage Plugin
+# Node-RED Storage Plugin
 
-A storage plugin for Node-RED that persists flows, credentials, settings, sessions, and library entries to MongoDB.
+A flexible storage plugin for Node-RED that supports multiple database backends including MongoDB and PostgreSQL.
 
 ## Features
 
-- Store all Node-RED data in MongoDB instead of the filesystem
-- Separate collections for each entity type (flows, credentials, settings, sessions)
-- Configurable collection names
+- **Multi-database support**: MongoDB, PostgreSQL (more coming soon)
+- Store all Node-RED data in your preferred database
+- Separate collections/tables for each entity type
+- Configurable collection/table names
 - Support for Node-RED library entries
-- High performance with native MongoDB driver
+- Backward compatible with existing MongoDB configurations
+- Easy to extend with custom database adapters
 
 ## Installation
 
 ```bash
-npm install node-red-mongo-storage-plugin
+npm install node-red-storage-plugin
+```
+
+### Database-specific dependencies
+
+**MongoDB** (included by default):
+```bash
+# MongoDB driver is included
+```
+
+**PostgreSQL**:
+```bash
+npm install pg
 ```
 
 ## Requirements
 
 - Node.js >= 10.x
-- MongoDB >= 3.4
 - Node-RED (embedded mode)
+- MongoDB >= 3.4 or PostgreSQL >= 9.6
+
+## Quick Start
+
+### MongoDB Configuration
+
+```javascript
+const settings = {
+    storageModule: require('node-red-storage-plugin'),
+    storageModuleOptions: {
+        type: 'mongodb',
+        url: 'mongodb://localhost:27017',
+        database: 'nodered'
+    }
+};
+```
+
+### PostgreSQL Configuration
+
+```javascript
+const settings = {
+    storageModule: require('node-red-storage-plugin'),
+    storageModuleOptions: {
+        type: 'postgres',
+        url: 'postgresql://user:password@localhost:5432/nodered'
+    }
+};
+```
 
 ## Usage
 
 This plugin requires running Node-RED in embedded mode. See the [Node-RED embedding guide](http://nodered.org/docs/embedding.html) for details.
 
-### Basic Configuration
+### Complete Example
 
 ```javascript
 const http = require('http');
@@ -41,11 +82,20 @@ const settings = {
     httpNodeRoot: '/api',
     userDir: './user',
 
-    // MongoDB Storage Plugin Configuration
-    storageModule: require('node-red-mongo-storage-plugin'),
+    // Storage Plugin Configuration
+    storageModule: require('node-red-storage-plugin'),
     storageModuleOptions: {
-        mongoUrl: 'mongodb://localhost:27017',
-        database: 'nodered'
+        type: 'mongodb',  // or 'postgres'
+        url: 'mongodb://localhost:27017',
+        database: 'nodered',
+
+        // Optional: custom collection/table names
+        collectionNames: {
+            flows: 'my-flows',
+            credentials: 'my-credentials',
+            settings: 'my-settings',
+            sessions: 'my-sessions'
+        }
     }
 };
 
@@ -61,86 +111,104 @@ server.listen(8000, () => {
 RED.start();
 ```
 
-### Configuration Options
+## Configuration Options
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `mongoUrl` | string | Yes | MongoDB connection URL |
-| `database` | string | Yes | Database name |
-| `collectionNames` | object | No | Custom collection names |
+| `type` | string | Yes* | Database type: `'mongodb'`, `'postgres'` |
+| `url` | string | Yes | Database connection URL |
+| `database` | string | Yes** | Database name (required for MongoDB) |
+| `collectionNames` | object | No | Custom collection/table names |
 
-### Custom Collection Names
+*For backward compatibility, `mongoUrl` or `postgresUrl` can be used instead of `type` + `url`
 
-You can customize the collection names used by the plugin:
+**Database name is embedded in the URL for PostgreSQL
+
+### Legacy Configuration (Backward Compatible)
+
+```javascript
+// Old MongoDB configuration still works
+storageModuleOptions: {
+    mongoUrl: 'mongodb://localhost:27017',
+    database: 'nodered'
+}
+```
+
+### Environment Variables
 
 ```javascript
 const settings = {
-    storageModule: require('node-red-mongo-storage-plugin'),
+    storageModule: require('node-red-storage-plugin'),
     storageModuleOptions: {
-        mongoUrl: 'mongodb://localhost:27017',
-        database: 'nodered',
-        collectionNames: {
-            flows: 'my-flows',
-            credentials: 'my-credentials',
-            settings: 'my-settings',
-            sessions: 'my-sessions'
-        }
+        type: process.env.DB_TYPE || 'mongodb',
+        url: process.env.DATABASE_URL || 'mongodb://localhost:27017',
+        database: process.env.DB_NAME || 'nodered'
     }
 };
 ```
 
-### Default Collection Names
+### Default Collection/Table Names
 
-| Entity | Default Collection Name |
-|--------|------------------------|
+| Entity | Default Name |
+|--------|-------------|
 | Flows | `nodered-flows` |
 | Credentials | `nodered-credentials` |
 | Settings | `nodered-settings` |
 | Sessions | `nodered-sessions` |
 
-### Environment Variables
-
-You can use environment variables for configuration:
-
-```javascript
-const settings = {
-    storageModule: require('node-red-mongo-storage-plugin'),
-    storageModuleOptions: {
-        mongoUrl: process.env.MONGO_URL || 'mongodb://localhost:27017',
-        database: process.env.MONGO_DATABASE || 'nodered'
-    }
-};
-```
-
 ## API
 
 The plugin implements the Node-RED storage module interface:
 
-### Methods
-
 - `init(settings)` - Initialize the storage module
-- `getFlows()` - Retrieve all flows
-- `saveFlows(flows)` - Save flows
-- `getCredentials()` - Retrieve credentials
-- `saveCredentials(credentials)` - Save credentials
-- `getSettings()` - Retrieve settings
-- `saveSettings(settings)` - Save settings
-- `getSessions()` - Retrieve sessions
-- `saveSessions(sessions)` - Save sessions
-- `getLibraryEntry(type, path)` - Retrieve a library entry
-- `saveLibraryEntry(type, path, meta, body)` - Save a library entry
+- `getFlows()` / `saveFlows(flows)` - Manage flows
+- `getCredentials()` / `saveCredentials(credentials)` - Manage credentials
+- `getSettings()` / `saveSettings(settings)` - Manage settings
+- `getSessions()` / `saveSessions(sessions)` - Manage sessions
+- `getLibraryEntry(type, path)` / `saveLibraryEntry(type, path, meta, body)` - Manage library entries
+- `close()` - Close database connection
 
-## Example Application
+## Creating Custom Adapters
 
-See the [examples/node-red-app.js](examples/node-red-app.js) for a complete working example.
+You can create your own database adapter by extending the `DatabaseAdapter` class:
+
+```javascript
+const { DatabaseAdapter } = require('node-red-storage-plugin/adapters');
+
+class MyCustomAdapter extends DatabaseAdapter {
+    async connect() {
+        // Connect to your database
+    }
+
+    async close() {
+        // Close connection
+    }
+
+    async findAll(collectionName) {
+        // Return all documents
+    }
+
+    async saveAll(collectionName, objects) {
+        // Save all objects (replace existing)
+    }
+
+    async findOneByPath(collectionName, path) {
+        // Find by path
+    }
+
+    async saveOrUpdateByPath(collectionName, path, meta, body) {
+        // Upsert by path
+    }
+}
+```
 
 ## Development
 
 ### Setup
 
 ```bash
-git clone https://github.com/srmurali002/node-red-mongo-storage-plugin.git
-cd node-red-mongo-storage-plugin
+git clone https://github.com/srmurali002/node-red-storage-plugin.git
+cd node-red-storage-plugin
 npm install
 ```
 
@@ -150,46 +218,50 @@ npm install
 npm test
 ```
 
-Tests use Jest with mocked MongoDB driver. Current coverage: ~95%
-
 ### Project Structure
 
 ```
-node-red-mongo-storage-plugin/
-├── index.js              # Main module exports
-├── MongoHandler.js       # MongoDB operations
-├── constants.js          # Default configuration
-├── index.test.js         # Tests for main module
-├── MongoHandler.test.js  # Tests for MongoDB handler
+node-red-storage-plugin/
+├── index.js                    # Main module
+├── constants.js                # Default configuration
+├── adapters/
+│   ├── index.js               # Adapter exports
+│   ├── DatabaseAdapter.js     # Base adapter class
+│   ├── AdapterFactory.js      # Adapter factory
+│   ├── MongoAdapter.js        # MongoDB implementation
+│   └── PostgresAdapter.js     # PostgreSQL implementation
 ├── examples/
-│   └── node-red-app.js   # Example application
+│   └── node-red-app.js        # Example application
 └── package.json
 ```
 
 ## Changelog
 
+### v0.2.0 (2025)
+- **Breaking**: Restructured to support multiple databases
+- Added PostgreSQL adapter
+- Added database adapter abstraction layer
+- Added AdapterFactory for creating adapters
+- Backward compatible with existing MongoDB configurations
+- Improved error handling and validation
+- Comprehensive test suite
+
 ### v0.1.3 (2025)
-- Fixed critical bug in `saveOrUpdateByPath()` method
-- Fixed unawaited async operations in `saveAll()`
-- Replaced deprecated bulk API with `insertMany()`
-- Fixed object mutation bug in collection name assignment
-- Added comprehensive test suite with Jest
-- Updated documentation
+- Fixed critical bugs in MongoDB operations
+- Added unit tests
 
 ### v0.1.2 (2019)
-- Added configurable collection names API
-
-### v0.1.1
-- Initial release
+- Added configurable collection names
 
 ## Roadmap
 
-- [ ] Support for MongoDB 4.x+ driver
-- [ ] Database abstraction layer for other databases
+- [ ] MySQL/MariaDB adapter
+- [ ] SQLite adapter
+- [ ] Redis adapter (for sessions)
 - [ ] Connection pooling configuration
 - [ ] Retry logic for connection failures
 - [ ] TypeScript definitions
-- [ ] Integration tests with real MongoDB
+- [ ] Integration tests
 
 ## Contributing
 
@@ -201,6 +273,14 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
+### Adding a New Database Adapter
+
+1. Create a new adapter file in `adapters/` extending `DatabaseAdapter`
+2. Add it to `AdapterFactory.js`
+3. Export it from `adapters/index.js`
+4. Add tests in `adapters/YourAdapter.test.js`
+5. Update documentation
+
 ## License
 
 MIT License - see the [LICENSE](LICENSE) file for details.
@@ -209,10 +289,10 @@ MIT License - see the [LICENSE](LICENSE) file for details.
 
 Originally created by [Adi Ben Matitiau](https://github.com/adibenmati).
 
-Inspired by [node-red-flows-mongo](https://github.com/freefoote/node-red-flows-mongo) by freefoote.
+Inspired by [node-red-flows-mongo](https://github.com/freefoote/node-red-flows-mongo).
 
-Continued development and maintenance by [srmurali002](https://github.com/srmurali002).
+Multi-database support and continued development by [srmurali002](https://github.com/srmurali002).
 
 ## Support
 
-If you encounter any issues or have questions, please [open an issue](https://github.com/srmurali002/node-red-mongo-storage-plugin/issues).
+If you encounter any issues or have questions, please [open an issue](https://github.com/srmurali002/node-red-storage-plugin/issues).

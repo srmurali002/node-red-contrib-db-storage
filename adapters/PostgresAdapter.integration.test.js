@@ -15,7 +15,8 @@ const describeIntegration = process.env.SKIP_INTEGRATION ? describe.skip : descr
 describeIntegration('PostgresAdapter Integration Tests', () => {
   let adapter;
   const testConfig = {
-    url: process.env.POSTGRES_URL || 'postgresql://nodered:nodered@localhost:5432/nodered_test'
+    url: process.env.POSTGRES_URL || 'postgresql://nodered:nodered@localhost:5432/nodered_test',
+    database: 'nodered_test'
   };
 
   beforeAll(async () => {
@@ -60,7 +61,8 @@ describeIntegration('PostgresAdapter Integration Tests', () => {
 
     it('should handle connection errors gracefully', async () => {
       const badAdapter = new PostgresAdapter({
-        url: 'postgresql://invalid:invalid@invalid-host:5432/test'
+        url: 'postgresql://invalid:invalid@invalid-host:5432/test',
+        database: 'test'
       });
 
       await expect(badAdapter.connect()).rejects.toThrow();

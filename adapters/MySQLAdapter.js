@@ -75,6 +75,7 @@ class MySQLAdapter extends DatabaseAdapter {
   }
 
   async findAll(collectionName) {
+    this.validateCollectionName(collectionName);
     await this._ensureTable(collectionName);
 
     const query = `SELECT data FROM \`${collectionName}\``;
@@ -88,6 +89,8 @@ class MySQLAdapter extends DatabaseAdapter {
   }
 
   async saveAll(collectionName, objects) {
+    this.validateCollectionName(collectionName);
+    this.validateObjectArray(objects);
     await this._ensureTable(collectionName);
 
     // Start a transaction
@@ -119,6 +122,8 @@ class MySQLAdapter extends DatabaseAdapter {
   }
 
   async findOneByPath(collectionName, path) {
+    this.validateCollectionName(collectionName);
+    this.validatePath(path);
     await this._ensureTable(collectionName);
 
     const query = `SELECT body FROM \`${collectionName}\` WHERE path = ?`;
@@ -137,6 +142,8 @@ class MySQLAdapter extends DatabaseAdapter {
   }
 
   async saveOrUpdateByPath(collectionName, path, meta, body) {
+    this.validateCollectionName(collectionName);
+    this.validatePath(path);
     await this._ensureTable(collectionName);
 
     const query = `

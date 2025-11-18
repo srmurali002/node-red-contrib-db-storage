@@ -42,6 +42,7 @@ class MongoAdapter extends DatabaseAdapter {
   }
 
   async findAll(collectionName) {
+    this.validateCollectionName(collectionName);
     return new Promise((resolve, reject) => {
       this.db.collection(collectionName)
         .find({})
@@ -61,6 +62,8 @@ class MongoAdapter extends DatabaseAdapter {
   }
 
   async saveAll(collectionName, objects) {
+    this.validateCollectionName(collectionName);
+    this.validateObjectArray(objects);
     await this._dropCollectionIfExists(collectionName);
 
     if (objects.length > 0) {
@@ -77,6 +80,8 @@ class MongoAdapter extends DatabaseAdapter {
   }
 
   async findOneByPath(collectionName, path) {
+    this.validateCollectionName(collectionName);
+    this.validatePath(path);
     return new Promise((resolve, reject) => {
       this.db.collection(collectionName)
         .findOne({ path: path }, (err, document) => {
@@ -101,6 +106,8 @@ class MongoAdapter extends DatabaseAdapter {
   }
 
   async saveOrUpdateByPath(collectionName, path, meta, body) {
+    this.validateCollectionName(collectionName);
+    this.validatePath(path);
     return new Promise((resolve, reject) => {
       const document = {
         path: path,

@@ -38,6 +38,43 @@ class DatabaseAdapter {
   }
 
   /**
+   * Validate collection/table name to prevent SQL injection
+   * @param {string} collectionName - The collection/table name
+   * @throws {Error} If name is invalid
+   */
+  validateCollectionName(collectionName) {
+    if (!collectionName || typeof collectionName !== 'string') {
+      throw new Error('Collection name must be a non-empty string');
+    }
+    // Only allow alphanumeric, hyphens, and underscores
+    if (!/^[a-zA-Z0-9_-]+$/.test(collectionName)) {
+      throw new Error('Collection name contains invalid characters. Only alphanumeric, hyphens, and underscores are allowed');
+    }
+  }
+
+  /**
+   * Validate objects array
+   * @param {Array} objects - Array of objects to validate
+   * @throws {Error} If not a valid array
+   */
+  validateObjectArray(objects) {
+    if (!Array.isArray(objects)) {
+      throw new Error('Objects must be an array');
+    }
+  }
+
+  /**
+   * Validate path parameter
+   * @param {string} path - The path to validate
+   * @throws {Error} If path is invalid
+   */
+  validatePath(path) {
+    if (!path || typeof path !== 'string') {
+      throw new Error('Path must be a non-empty string');
+    }
+  }
+
+  /**
    * Connect to the database
    * @returns {Promise<void>}
    */

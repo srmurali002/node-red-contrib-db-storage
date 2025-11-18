@@ -1,16 +1,18 @@
 # Node-RED Storage Plugin
 
-A flexible storage plugin for Node-RED that supports multiple database backends including MongoDB and PostgreSQL.
+A flexible storage plugin for Node-RED that supports multiple database backends including MongoDB, PostgreSQL, MySQL/MariaDB, and SQLite.
 
 ## Features
 
-- **Multi-database support**: MongoDB, PostgreSQL (more coming soon)
+- **Multi-database support**: MongoDB, PostgreSQL, MySQL/MariaDB, SQLite
 - Store all Node-RED data in your preferred database
 - Separate collections/tables for each entity type
 - Configurable collection/table names
 - Support for Node-RED library entries
 - Backward compatible with existing MongoDB configurations
-- Easy to extend with custom database adapters
+- **Extensible adapter registry** - easily add custom database adapters
+- Standardized configuration interface across all adapters
+- Input validation and SQL injection protection
 
 ## Installation
 
@@ -30,11 +32,25 @@ npm install node-red-contrib-db-storage
 npm install pg
 ```
 
+**MySQL/MariaDB**:
+```bash
+npm install mysql2
+```
+
+**SQLite**:
+```bash
+npm install better-sqlite3
+```
+
 ## Requirements
 
 - Node.js >= 10.x
 - Node-RED (embedded mode)
-- MongoDB >= 3.4 or PostgreSQL >= 9.6
+- One of the following databases:
+  - MongoDB >= 3.4
+  - PostgreSQL >= 9.6
+  - MySQL >= 5.7 or MariaDB >= 10.2
+  - SQLite 3
 
 ## Quick Start
 
@@ -63,6 +79,31 @@ const settings = {
 };
 ```
 
+### MySQL/MariaDB Configuration
+
+```javascript
+const settings = {
+    storageModule: require('node-red-contrib-db-storage'),
+    storageModuleOptions: {
+        type: 'mysql',  // or 'mariadb'
+        url: 'mysql://user:password@localhost:3306/nodered'
+    }
+};
+```
+
+### SQLite Configuration
+
+```javascript
+const settings = {
+    storageModule: require('node-red-contrib-db-storage'),
+    storageModuleOptions: {
+        type: 'sqlite',
+        url: '/path/to/nodered.db'
+        // or use ':memory:' for in-memory database
+    }
+};
+```
+
 ## Usage
 
 This plugin requires running Node-RED in embedded mode. See the [Node-RED embedding guide](http://nodered.org/docs/embedding.html) for details.
@@ -85,7 +126,7 @@ const settings = {
     // Storage Plugin Configuration
     storageModule: require('node-red-contrib-db-storage'),
     storageModuleOptions: {
-        type: 'mongodb',  // or 'postgres'
+        type: 'mongodb',  // or 'postgres', 'mysql', 'sqlite'
         url: 'mongodb://localhost:27017',
         database: 'nodered',
 
@@ -115,14 +156,14 @@ RED.start();
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `type` | string | Yes* | Database type: `'mongodb'`, `'postgres'` |
-| `url` | string | Yes | Database connection URL |
-| `database` | string | Yes** | Database name (required for MongoDB) |
+| `type` | string | Yes* | Database type: `'mongodb'`, `'postgres'`, `'mysql'`, `'sqlite'` |
+| `url` | string | Yes | Database connection URL or file path |
+| `database` | string | No** | Database name |
 | `collectionNames` | object | No | Custom collection/table names |
 
 *For backward compatibility, `mongoUrl` or `postgresUrl` can be used instead of `type` + `url`
 
-**Database name is embedded in the URL for PostgreSQL
+**Database name is automatically extracted from the URL for PostgreSQL, MySQL, and SQLite. Required for MongoDB if not in URL.
 
 ### Legacy Configuration (Backward Compatible)
 
@@ -170,12 +211,18 @@ The plugin implements the Node-RED storage module interface:
 
 ## Creating Custom Adapters
 
-You can create your own database adapter by extending the `DatabaseAdapter` class:
+You can create your own database adapter by extending the `DatabaseAdapter` class and registering it with the factory:
 
 ```javascript
-const { DatabaseAdapter } = require('node-red-contrib-db-storage/adapters');
+const { DatabaseAdapter, AdapterFactory } = require('node-red-contrib-db-storage/adapters');
 
 class MyCustomAdapter extends DatabaseAdapter {
+    constructor(config) {
+        super(config);
+        // Initialize your adapter
+        // this.url and this.databaseName are set by parent class
+    }
+
     async connect() {
         // Connect to your database
     }
@@ -185,21 +232,58 @@ class MyCustomAdapter extends DatabaseAdapter {
     }
 
     async findAll(collectionName) {
-        // Return all documents
+        // Validate input (inherited from parent)
+        this.validateCollectionName(collectionName);
+        // Return all documents as array
     }
 
     async saveAll(collectionName, objects) {
+        this.validateCollectionName(collectionName);
+        this.validateObjectArray(objects);
         // Save all objects (replace existing)
     }
 
     async findOneByPath(collectionName, path) {
-        // Find by path
+        this.validateCollectionName(collectionName);
+        this.validatePath(path);
+        // Find by path, return body or {}
     }
 
     async saveOrUpdateByPath(collectionName, path, meta, body) {
+        this.validateCollectionName(collectionName);
+        this.validatePath(path);
         // Upsert by path
     }
 }
+
+// Register the adapter with the factory
+AdapterFactory.register(['mycustom', 'custom'], MyCustomAdapter);
+
+// Now you can use it in configuration:
+// { type: 'mycustom', url: '...', database: '...' }
+```
+
+### Using the Adapter Registry
+
+The `AdapterFactory` uses a registry pattern for extensibility:
+
+```javascript
+const { AdapterFactory } = require('node-red-contrib-db-storage/adapters');
+
+// Register a new adapter type
+AdapterFactory.register('redis', RedisAdapter);
+
+// Register with multiple aliases
+AdapterFactory.register(['cockroachdb', 'crdb'], CockroachAdapter);
+
+// Check if a type is registered
+AdapterFactory.isRegistered('redis'); // true
+
+// Get all supported types
+AdapterFactory.getSupportedTypes(); // ['mongodb', 'postgres', 'mysql', 'sqlite', 'redis', ...]
+
+// Unregister an adapter
+AdapterFactory.unregister('redis');
 ```
 
 ## Development
@@ -260,9 +344,16 @@ node-red-contrib-db-storage/
 ├── adapters/
 │   ├── index.js               # Adapter exports
 │   ├── DatabaseAdapter.js     # Base adapter class
-│   ├── AdapterFactory.js      # Adapter factory
+│   ├── AdapterFactory.js      # Adapter factory with registry
 │   ├── MongoAdapter.js        # MongoDB implementation
-│   └── PostgresAdapter.js     # PostgreSQL implementation
+│   ├── PostgresAdapter.js     # PostgreSQL implementation
+│   ├── MySQLAdapter.js        # MySQL/MariaDB implementation
+│   └── SQLiteAdapter.js       # SQLite implementation
+├── utils/
+│   ├── index.js               # Utility exports
+│   └── UrlParser.js           # URL parsing utilities
+├── tests/
+│   └── UrlParser.test.js      # URL parser tests
 ├── examples/
 │   └── node-red-app.js        # Example application
 └── package.json
@@ -295,15 +386,16 @@ const settings = {
 - `mongoUrl` (legacy MongoDB format)
 - `postgresUrl` (legacy PostgreSQL format)
 
-#### "Database name is required for MongoDB"
-**Cause:** MongoDB requires a database name but none was provided.
+#### "Database name is required"
+**Cause:** The database name could not be determined from the URL or configuration.
 
-**Solution:** Add the `database` property to your options:
+**Solution:** Either include the database name in the URL or add the `database` property:
 ```javascript
 storageModuleOptions: {
     type: 'mongodb',
-    url: 'mongodb://localhost:27017',
-    database: 'nodered'  // Required for MongoDB
+    url: 'mongodb://localhost:27017/nodered',  // Database in URL
+    // or
+    database: 'nodered'  // Explicit database name
 }
 ```
 
@@ -313,6 +405,22 @@ storageModuleOptions: {
 **Solution:** Install the PostgreSQL driver:
 ```bash
 npm install pg
+```
+
+#### "MySQL adapter requires the 'mysql2' package"
+**Cause:** The `mysql2` package is not installed but you're trying to use MySQL/MariaDB.
+
+**Solution:** Install the MySQL driver:
+```bash
+npm install mysql2
+```
+
+#### "SQLite adapter requires the 'better-sqlite3' package"
+**Cause:** The `better-sqlite3` package is not installed but you're trying to use SQLite.
+
+**Solution:** Install the SQLite driver:
+```bash
+npm install better-sqlite3
 ```
 
 #### Connection Timeouts
@@ -354,6 +462,16 @@ DEBUG=* node your-app.js
 - Verify connection string format: `postgresql://user:pass@host:port/database`
 - Ensure the database exists: `psql -l`
 
+#### MySQL: "ECONNREFUSED" or "Access denied"
+- Check MySQL is running: `mysqladmin ping`
+- Verify connection string format: `mysql://user:pass@host:port/database`
+- Ensure user has necessary permissions: `GRANT ALL PRIVILEGES ON database.* TO 'user'@'host'`
+
+#### SQLite: "SQLITE_CANTOPEN"
+- Ensure the directory for the database file exists
+- Check file permissions for the target path
+- For in-memory databases, use `:memory:` as the URL
+
 ### Getting Help
 
 If you're still experiencing issues:
@@ -366,6 +484,16 @@ If you're still experiencing issues:
    - Configuration (without sensitive data)
 
 ## Changelog
+
+### v0.3.0 (2025)
+- Added MySQL/MariaDB adapter
+- Added SQLite adapter
+- **New**: Adapter registry pattern for extensibility (Open/Closed Principle)
+- **New**: URL parsing utility for automatic database name extraction
+- **New**: Input validation to prevent SQL injection
+- Refactored to encapsulate module state
+- Standardized configuration interface across all adapters
+- Comprehensive test coverage (136 tests)
 
 ### v0.2.0 (2025)
 - **Breaking**: Restructured to support multiple databases
@@ -386,12 +514,15 @@ If you're still experiencing issues:
 ## Roadmap
 
 - [x] Integration tests
-- [ ] MySQL/MariaDB adapter
-- [ ] SQLite adapter
+- [x] MySQL/MariaDB adapter
+- [x] SQLite adapter
+- [x] Adapter registry pattern
+- [x] Input validation and security
 - [ ] Redis adapter (for sessions)
 - [ ] Connection pooling configuration
 - [ ] Retry logic for connection failures
 - [ ] TypeScript definitions
+- [ ] Migration utilities between databases
 
 ## Contributing
 
@@ -406,10 +537,11 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 ### Adding a New Database Adapter
 
 1. Create a new adapter file in `adapters/` extending `DatabaseAdapter`
-2. Add it to `AdapterFactory.js`
+2. Register it with `AdapterFactory.register()` in `AdapterFactory.js`
 3. Export it from `adapters/index.js`
-4. Add tests in `adapters/YourAdapter.test.js`
-5. Update documentation
+4. Add unit tests in `adapters/YourAdapter.test.js`
+5. Add integration tests in `adapters/YourAdapter.integration.test.js`
+6. Update documentation in README.md
 
 ## License
 

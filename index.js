@@ -41,13 +41,30 @@ var storageModule = {
             throw new Error("Database URL is required");
         }
 
-        // Extract database name from PostgreSQL URL if not provided
-        if (!dbName && (dbType === 'postgres' || dbType === 'postgresql' || dbType === 'pg')) {
-            // Extract database name from PostgreSQL connection URL
-            // Format: postgresql://user:password@host:port/database
-            const match = dbUrl.match(/\/([^/?]+)(?:\?|$)/);
-            if (match && match[1]) {
-                dbName = match[1];
+        // Extract database name from URL if not provided
+        if (!dbName) {
+            const dbTypeLower = dbType.toLowerCase();
+
+            // For PostgreSQL and MySQL: extract from connection URL
+            // Format: postgresql://user:password@host:port/database or mysql://user:password@host:port/database
+            if (dbTypeLower === 'postgres' || dbTypeLower === 'postgresql' || dbTypeLower === 'pg' ||
+                dbTypeLower === 'mysql' || dbTypeLower === 'mariadb') {
+                const match = dbUrl.match(/\/([^/?]+)(?:\?|$)/);
+                if (match && match[1]) {
+                    dbName = match[1];
+                }
+            }
+            // For SQLite: use the filename as database name
+            else if (dbTypeLower === 'sqlite' || dbTypeLower === 'sqlite3') {
+                let filePath = dbUrl;
+                if (filePath.startsWith('sqlite://')) {
+                    filePath = filePath.replace('sqlite://', '');
+                } else if (filePath.startsWith('file://')) {
+                    filePath = filePath.replace('file://', '');
+                }
+                // Extract filename without extension as database name
+                const fileName = filePath.split('/').pop();
+                dbName = fileName.replace(/\.[^/.]+$/, '') || 'sqlite';
             }
         }
 

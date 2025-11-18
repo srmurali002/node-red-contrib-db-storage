@@ -1,6 +1,8 @@
 const AdapterFactory = require('./AdapterFactory');
 const MongoAdapter = require('./MongoAdapter');
 const PostgresAdapter = require('./PostgresAdapter');
+const MySQLAdapter = require('./MySQLAdapter');
+const SQLiteAdapter = require('./SQLiteAdapter');
 
 describe('AdapterFactory', () => {
   describe('create', () => {
@@ -49,6 +51,42 @@ describe('AdapterFactory', () => {
       expect(adapter).toBeInstanceOf(PostgresAdapter);
     });
 
+    it('should create MySQLAdapter for "mysql" type', () => {
+      const adapter = AdapterFactory.create('mysql', {
+        url: 'mysql://localhost:3306/testdb',
+        database: 'testdb'
+      });
+
+      expect(adapter).toBeInstanceOf(MySQLAdapter);
+    });
+
+    it('should create MySQLAdapter for "mariadb" type', () => {
+      const adapter = AdapterFactory.create('mariadb', {
+        url: 'mysql://localhost:3306/testdb',
+        database: 'testdb'
+      });
+
+      expect(adapter).toBeInstanceOf(MySQLAdapter);
+    });
+
+    it('should create SQLiteAdapter for "sqlite" type', () => {
+      const adapter = AdapterFactory.create('sqlite', {
+        url: '/path/to/testdb.db',
+        database: 'testdb'
+      });
+
+      expect(adapter).toBeInstanceOf(SQLiteAdapter);
+    });
+
+    it('should create SQLiteAdapter for "sqlite3" type', () => {
+      const adapter = AdapterFactory.create('sqlite3', {
+        url: '/path/to/testdb.db',
+        database: 'testdb'
+      });
+
+      expect(adapter).toBeInstanceOf(SQLiteAdapter);
+    });
+
     it('should be case insensitive', () => {
       const adapter = AdapterFactory.create('MONGODB', {
         url: 'mongodb://localhost:27017',
@@ -60,8 +98,8 @@ describe('AdapterFactory', () => {
 
     it('should throw error for unsupported database type', () => {
       expect(() => {
-        AdapterFactory.create('mysql', { url: 'mysql://localhost', database: 'testdb' });
-      }).toThrow('Unsupported database type: mysql');
+        AdapterFactory.create('redis', { url: 'redis://localhost', database: 'testdb' });
+      }).toThrow('Unsupported database type: redis');
     });
   });
 
@@ -71,7 +109,9 @@ describe('AdapterFactory', () => {
 
       expect(types).toContain('mongodb');
       expect(types).toContain('postgres');
-      expect(types.length).toBe(2);
+      expect(types).toContain('mysql');
+      expect(types).toContain('sqlite');
+      expect(types.length).toBe(4);
     });
   });
 });

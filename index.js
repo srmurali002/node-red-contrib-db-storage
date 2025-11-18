@@ -41,8 +41,19 @@ var storageModule = {
             throw new Error("Database URL is required");
         }
 
-        if (!dbName && dbType === 'mongodb') {
-            throw new Error("Database name is required for MongoDB");
+        // Extract database name from PostgreSQL URL if not provided
+        if (!dbName && (dbType === 'postgres' || dbType === 'postgresql' || dbType === 'pg')) {
+            // Extract database name from PostgreSQL connection URL
+            // Format: postgresql://user:password@host:port/database
+            const match = dbUrl.match(/\/([^/?]+)(?:\?|$)/);
+            if (match && match[1]) {
+                dbName = match[1];
+            }
+        }
+
+        // Standardized interface requires database name for all adapters
+        if (!dbName) {
+            throw new Error("Database name is required. Provide 'database' in configuration or include it in the connection URL");
         }
 
         // Set up collection names

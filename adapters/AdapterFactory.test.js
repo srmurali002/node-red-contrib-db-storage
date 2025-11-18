@@ -24,7 +24,8 @@ describe('AdapterFactory', () => {
 
     it('should create PostgresAdapter for "postgres" type', () => {
       const adapter = AdapterFactory.create('postgres', {
-        url: 'postgresql://localhost:5432/testdb'
+        url: 'postgresql://localhost:5432/testdb',
+        database: 'testdb'
       });
 
       expect(adapter).toBeInstanceOf(PostgresAdapter);
@@ -32,7 +33,8 @@ describe('AdapterFactory', () => {
 
     it('should create PostgresAdapter for "postgresql" type', () => {
       const adapter = AdapterFactory.create('postgresql', {
-        url: 'postgresql://localhost:5432/testdb'
+        url: 'postgresql://localhost:5432/testdb',
+        database: 'testdb'
       });
 
       expect(adapter).toBeInstanceOf(PostgresAdapter);
@@ -40,7 +42,8 @@ describe('AdapterFactory', () => {
 
     it('should create PostgresAdapter for "pg" type', () => {
       const adapter = AdapterFactory.create('pg', {
-        url: 'postgresql://localhost:5432/testdb'
+        url: 'postgresql://localhost:5432/testdb',
+        database: 'testdb'
       });
 
       expect(adapter).toBeInstanceOf(PostgresAdapter);
@@ -57,7 +60,7 @@ describe('AdapterFactory', () => {
 
     it('should throw error for unsupported database type', () => {
       expect(() => {
-        AdapterFactory.create('mysql', { url: 'mysql://localhost' });
+        AdapterFactory.create('mysql', { url: 'mysql://localhost', database: 'testdb' });
       }).toThrow('Unsupported database type: mysql');
     });
   });

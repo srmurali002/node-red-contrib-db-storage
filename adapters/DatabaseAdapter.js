@@ -1,13 +1,40 @@
 /**
  * Base DatabaseAdapter class that defines the interface for all database adapters.
  * All database-specific adapters must extend this class and implement all methods.
+ *
+ * Standardized Configuration Interface:
+ * @typedef {Object} AdapterConfig
+ * @property {string} url - Required: Database connection URL
+ * @property {string} database - Required: Database name
+ *
+ * All adapters must accept this standardized configuration format.
  */
 class DatabaseAdapter {
   constructor(config) {
     if (new.target === DatabaseAdapter) {
       throw new Error('DatabaseAdapter is an abstract class and cannot be instantiated directly');
     }
+    this.validateConfig(config);
     this.config = config;
+    this.url = config.url;
+    this.databaseName = config.database;
+  }
+
+  /**
+   * Validate the configuration object
+   * @param {AdapterConfig} config - The configuration object
+   * @throws {Error} If required fields are missing
+   */
+  validateConfig(config) {
+    if (!config) {
+      throw new Error('Configuration is required');
+    }
+    if (!config.url) {
+      throw new Error('Database URL (config.url) is required');
+    }
+    if (!config.database) {
+      throw new Error('Database name (config.database) is required');
+    }
   }
 
   /**

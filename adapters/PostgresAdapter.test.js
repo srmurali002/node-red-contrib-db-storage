@@ -26,7 +26,8 @@ describe('PostgresAdapter', () => {
     jest.clearAllMocks();
 
     adapter = new PostgresAdapter({
-      url: 'postgresql://localhost:5432/testdb'
+      url: 'postgresql://localhost:5432/testdb',
+      database: 'testdb'
     });
 
     const pg = require('pg');
@@ -36,6 +37,8 @@ describe('PostgresAdapter', () => {
   describe('constructor', () => {
     it('should initialize with config', () => {
       expect(adapter.connectionString).toBe('postgresql://localhost:5432/testdb');
+      expect(adapter.url).toBe('postgresql://localhost:5432/testdb');
+      expect(adapter.databaseName).toBe('testdb');
       expect(adapter.pool).toBeNull();
     });
   });

@@ -4,12 +4,16 @@ const MongoClient = MongoDB.MongoClient;
 
 /**
  * MongoDB adapter for Node-RED storage
+ *
+ * Configuration:
+ * @param {Object} config - Standardized adapter configuration
+ * @param {string} config.url - MongoDB connection URL (e.g., 'mongodb://localhost:27017')
+ * @param {string} config.database - Database name to use
  */
 class MongoAdapter extends DatabaseAdapter {
   constructor(config) {
     super(config);
-    this.url = config.url;
-    this.databaseName = config.database;
+    // url and databaseName are set by parent class
     this.client = null;
     this.db = null;
   }

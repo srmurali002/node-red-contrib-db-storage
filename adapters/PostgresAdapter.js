@@ -2,11 +2,17 @@ const DatabaseAdapter = require('./DatabaseAdapter');
 
 /**
  * PostgreSQL adapter for Node-RED storage
+ *
+ * Configuration:
+ * @param {Object} config - Standardized adapter configuration
+ * @param {string} config.url - PostgreSQL connection URL (e.g., 'postgresql://user:password@localhost:5432/dbname')
+ * @param {string} config.database - Database name (should match the database in the URL)
  */
 class PostgresAdapter extends DatabaseAdapter {
   constructor(config) {
     super(config);
-    this.connectionString = config.url;
+    // url and databaseName are set by parent class
+    this.connectionString = this.url;
     this.pool = null;
     this._pg = null;
   }

@@ -129,7 +129,7 @@ describe('Storage Module', () => {
           }
         };
 
-        expect(() => storageModule.init(settings)).toThrow('Database name is required for MongoDB');
+        expect(() => storageModule.init(settings)).toThrow('Database name is required');
       });
     });
 

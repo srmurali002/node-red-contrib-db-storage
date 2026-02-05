@@ -1,29 +1,10 @@
 const AdapterFactory = require('./AdapterFactory');
-const MongoAdapter = require('./MongoAdapter');
 const PostgresAdapter = require('./PostgresAdapter');
 const MySQLAdapter = require('./MySQLAdapter');
 const SQLiteAdapter = require('./SQLiteAdapter');
 
 describe('AdapterFactory', () => {
   describe('create', () => {
-    it('should create MongoAdapter for "mongodb" type', () => {
-      const adapter = AdapterFactory.create('mongodb', {
-        url: 'mongodb://localhost:27017',
-        database: 'testdb'
-      });
-
-      expect(adapter).toBeInstanceOf(MongoAdapter);
-    });
-
-    it('should create MongoAdapter for "mongo" type', () => {
-      const adapter = AdapterFactory.create('mongo', {
-        url: 'mongodb://localhost:27017',
-        database: 'testdb'
-      });
-
-      expect(adapter).toBeInstanceOf(MongoAdapter);
-    });
-
     it('should create PostgresAdapter for "postgres" type', () => {
       const adapter = AdapterFactory.create('postgres', {
         url: 'postgresql://localhost:5432/testdb',
@@ -88,12 +69,12 @@ describe('AdapterFactory', () => {
     });
 
     it('should be case insensitive', () => {
-      const adapter = AdapterFactory.create('MONGODB', {
-        url: 'mongodb://localhost:27017',
+      const adapter = AdapterFactory.create('POSTGRES', {
+        url: 'postgresql://localhost:5432/testdb',
         database: 'testdb'
       });
 
-      expect(adapter).toBeInstanceOf(MongoAdapter);
+      expect(adapter).toBeInstanceOf(PostgresAdapter);
     });
 
     it('should throw error for unsupported database type', () => {
@@ -107,7 +88,6 @@ describe('AdapterFactory', () => {
     it('should return list of supported database types', () => {
       const types = AdapterFactory.getSupportedTypes();
 
-      expect(types).toContain('mongodb');
       expect(types).toContain('postgres');
       expect(types).toContain('mysql');
       expect(types).toContain('sqlite');
@@ -180,8 +160,9 @@ describe('AdapterFactory', () => {
 
     describe('isRegistered', () => {
       it('should return true for registered types', () => {
-        expect(AdapterFactory.isRegistered('mongodb')).toBe(true);
         expect(AdapterFactory.isRegistered('postgres')).toBe(true);
+        expect(AdapterFactory.isRegistered('mysql')).toBe(true);
+        expect(AdapterFactory.isRegistered('sqlite')).toBe(true);
       });
 
       it('should return false for unregistered types', () => {
@@ -189,7 +170,7 @@ describe('AdapterFactory', () => {
       });
 
       it('should be case insensitive', () => {
-        expect(AdapterFactory.isRegistered('MONGODB')).toBe(true);
+        expect(AdapterFactory.isRegistered('POSTGRES')).toBe(true);
         expect(AdapterFactory.isRegistered('PostgreSQL')).toBe(true);
       });
     });

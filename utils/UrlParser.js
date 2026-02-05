@@ -27,10 +27,7 @@ class UrlParser {
       return this.extractFromSQLitePath(url);
     }
 
-    // MongoDB: extract from connection URL
-    if (this.isMongoDB(dbTypeLower)) {
-      return this.extractFromConnectionUrl(url);
-    }
+
 
     return null;
   }
@@ -53,14 +50,7 @@ class UrlParser {
     return ['sqlite', 'sqlite3'].includes(dbType);
   }
 
-  /**
-   * Check if the database type is MongoDB
-   * @param {string} dbType - The database type in lowercase
-   * @returns {boolean}
-   */
-  static isMongoDB(dbType) {
-    return ['mongodb', 'mongo'].includes(dbType);
-  }
+
 
   /**
    * Extract database name from a standard connection URL

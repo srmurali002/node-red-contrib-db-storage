@@ -1,13 +1,13 @@
 {
   "name": "node-red-contrib-db-storage",
   "version": "0.2.0",
-  "description": "Node-RED storage plugin with support for MongoDB, PostgreSQL, and other databases",
+  "description": "Node-RED storage plugin with support for PostgreSQL, MySQL, SQLite, and other databases",
   "main": "index.js",
   "scripts": {
     "test": "jest --coverage --testPathIgnorePatterns=integration",
     "test:unit": "jest --coverage --testPathIgnorePatterns=integration",
     "test:integration": "jest --testMatch='**/*.integration.test.js' --runInBand",
-    "test:integration:mongo": "TEST_DATABASES=mongodb jest --testMatch='**/*.integration.test.js' --runInBand",
+
     "test:integration:postgres": "TEST_DATABASES=postgres jest --testMatch='**/*.integration.test.js' --runInBand",
     "test:all": "npm run test:unit && npm run test:integration",
     "docker:up": "docker-compose up -d",
@@ -21,13 +21,12 @@
   "keywords": [
     "node-red",
     "storage",
-    "mongodb",
     "postgres",
     "postgresql",
     "database"
   ],
   "author": "srmurali002",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "bugs": {
     "url": "https://github.com/srmurali002/node-red-contrib-db-storage/issues"
   },
@@ -37,7 +36,6 @@
   },
   "dependencies": {
     "better-sqlite3": "^12.4.1",
-    "mongodb": "^3.4.1",
     "mysql2": "^3.15.3"
   },
   "optionalDependencies": {

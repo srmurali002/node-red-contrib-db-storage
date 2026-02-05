@@ -1,15 +1,14 @@
 # Node-RED Storage Plugin
 
-A flexible storage plugin for Node-RED that supports multiple database backends including MongoDB, PostgreSQL, MySQL/MariaDB, and SQLite.
+A flexible storage plugin for Node-RED that supports multiple database backends including PostgreSQL, MySQL/MariaDB, and SQLite.
 
 ## Features
 
-- **Multi-database support**: MongoDB, PostgreSQL, MySQL/MariaDB, SQLite
+- **Multi-database support**: PostgreSQL, MySQL/MariaDB, SQLite
 - Store all Node-RED data in your preferred database
 - Separate collections/tables for each entity type
 - Configurable collection/table names
 - Support for Node-RED library entries
-- Backward compatible with existing MongoDB configurations
 - **Extensible adapter registry** - easily add custom database adapters
 - Standardized configuration interface across all adapters
 - Input validation and SQL injection protection
@@ -21,11 +20,6 @@ npm install node-red-contrib-db-storage
 ```
 
 ### Database-specific dependencies
-
-**MongoDB** (included by default):
-```bash
-# MongoDB driver is included
-```
 
 **PostgreSQL**:
 ```bash
@@ -546,7 +540,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-MIT License - see the [LICENSE](LICENSE) file for details.
+Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
 
 ## Credits
 

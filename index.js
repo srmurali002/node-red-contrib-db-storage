@@ -25,11 +25,7 @@ var storageModule = (function () {
       dbType = options.type;
       dbUrl = options.url;
       dbName = options.database;
-    } else if (options.mongoUrl) {
-      // Legacy MongoDB configuration for backward compatibility
-      dbType = "mongodb";
-      dbUrl = options.mongoUrl;
-      dbName = options.database;
+
     } else if (options.postgresUrl) {
       // PostgreSQL configuration
       dbType = "postgres";
@@ -37,7 +33,7 @@ var storageModule = (function () {
       dbName = options.database;
     } else {
       throw new Error(
-        "Database URL is required. Provide 'url' with 'type', or 'mongoUrl'/'postgresUrl'",
+        "Database URL is required. Provide 'url' with 'type', or 'postgresUrl'",
       );
     }
 

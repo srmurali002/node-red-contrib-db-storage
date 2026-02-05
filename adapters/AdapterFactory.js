@@ -1,4 +1,3 @@
-const MongoAdapter = require('./MongoAdapter');
 const PostgresAdapter = require('./PostgresAdapter');
 const MySQLAdapter = require('./MySQLAdapter');
 const SQLiteAdapter = require('./SQLiteAdapter');
@@ -79,7 +78,6 @@ class AdapterFactory {
 }
 
 // Register built-in adapters
-AdapterFactory.register(['mongodb', 'mongo'], MongoAdapter);
 AdapterFactory.register(['postgresql', 'postgres', 'pg'], PostgresAdapter);
 AdapterFactory.register(['mysql', 'mariadb'], MySQLAdapter);
 AdapterFactory.register(['sqlite', 'sqlite3'], SQLiteAdapter);

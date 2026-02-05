@@ -73,22 +73,7 @@ describe('UrlParser', () => {
       });
     });
 
-    describe('MongoDB URLs', () => {
-      test('should extract database name from standard URL', () => {
-        const url = 'mongodb://localhost:27017/nodered';
-        expect(UrlParser.extractDatabaseName('mongodb', url)).toBe('nodered');
-      });
 
-      test('should extract database name from URL with auth', () => {
-        const url = 'mongodb://user:pass@localhost:27017/mydb';
-        expect(UrlParser.extractDatabaseName('mongodb', url)).toBe('mydb');
-      });
-
-      test('should work with mongo type alias', () => {
-        const url = 'mongodb://localhost:27017/testdb';
-        expect(UrlParser.extractDatabaseName('mongo', url)).toBe('testdb');
-      });
-    });
 
     describe('edge cases', () => {
       test('should return null for null dbType', () => {
@@ -130,9 +115,7 @@ describe('UrlParser', () => {
       expect(UrlParser.isRelationalDatabase('mariadb')).toBe(true);
     });
 
-    test('should return false for mongodb', () => {
-      expect(UrlParser.isRelationalDatabase('mongodb')).toBe(false);
-    });
+
 
     test('should return false for sqlite', () => {
       expect(UrlParser.isRelationalDatabase('sqlite')).toBe(false);
@@ -154,20 +137,7 @@ describe('UrlParser', () => {
     });
   });
 
-  describe('isMongoDB', () => {
-    test('should return true for mongodb', () => {
-      expect(UrlParser.isMongoDB('mongodb')).toBe(true);
-    });
 
-    test('should return true for mongo', () => {
-      expect(UrlParser.isMongoDB('mongo')).toBe(true);
-    });
-
-    test('should return false for other types', () => {
-      expect(UrlParser.isMongoDB('postgres')).toBe(false);
-      expect(UrlParser.isMongoDB('mysql')).toBe(false);
-    });
-  });
 
   describe('extractFromConnectionUrl', () => {
     test('should extract database name', () => {

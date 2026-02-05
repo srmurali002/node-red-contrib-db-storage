@@ -37,16 +37,16 @@ describe('Storage Module', () => {
       it('should initialize with explicit type and url', async () => {
         const settings = {
           storageModuleOptions: {
-            type: 'mongodb',
-            url: 'mongodb://localhost:27017',
+            type: 'postgres',
+            url: 'postgresql://localhost:5432/testdb',
             database: 'testdb'
           }
         };
 
         await storageModule.init(settings);
 
-        expect(AdapterFactory.create).toHaveBeenCalledWith('mongodb', {
-          url: 'mongodb://localhost:27017',
+        expect(AdapterFactory.create).toHaveBeenCalledWith('postgres', {
+          url: 'postgresql://localhost:5432/testdb',
           database: 'testdb'
         });
         expect(_mockAdapter.connect).toHaveBeenCalled();
@@ -71,22 +71,6 @@ describe('Storage Module', () => {
     });
 
     describe('legacy configuration format', () => {
-      it('should initialize with mongoUrl for backward compatibility', async () => {
-        const settings = {
-          storageModuleOptions: {
-            mongoUrl: 'mongodb://localhost:27017',
-            database: 'testdb'
-          }
-        };
-
-        await storageModule.init(settings);
-
-        expect(AdapterFactory.create).toHaveBeenCalledWith('mongodb', {
-          url: 'mongodb://localhost:27017',
-          database: 'testdb'
-        });
-      });
-
       it('should initialize with postgresUrl', async () => {
         const settings = {
           storageModuleOptions: {
@@ -111,21 +95,11 @@ describe('Storage Module', () => {
         expect(() => storageModule.init(settings)).toThrow('storageModuleOptions is required');
       });
 
-      it('should throw error when no URL is provided', () => {
+      it('should throw error when no database name is provided', () => {
         const settings = {
           storageModuleOptions: {
-            database: 'testdb'
-          }
-        };
-
-        expect(() => storageModule.init(settings)).toThrow("Database URL is required");
-      });
-
-      it('should throw error when database is missing for MongoDB', () => {
-        const settings = {
-          storageModuleOptions: {
-            type: 'mongodb',
-            url: 'mongodb://localhost:27017'
+            type: 'postgres',
+            url: 'postgresql://localhost:5432/'
           }
         };
 
@@ -137,7 +111,8 @@ describe('Storage Module', () => {
       it('should use default collection names', async () => {
         const settings = {
           storageModuleOptions: {
-            mongoUrl: 'mongodb://localhost:27017',
+            type: 'postgres',
+            url: 'postgresql://localhost:5432/testdb',
             database: 'testdb'
           }
         };
@@ -153,7 +128,8 @@ describe('Storage Module', () => {
       it('should override collection names with custom settings', async () => {
         const settings = {
           storageModuleOptions: {
-            mongoUrl: 'mongodb://localhost:27017',
+            type: 'postgres',
+            url: 'postgresql://localhost:5432/testdb',
             database: 'testdb',
             collectionNames: {
               flows: 'custom-flows',
@@ -175,7 +151,8 @@ describe('Storage Module', () => {
     beforeEach(async () => {
       await storageModule.init({
         storageModuleOptions: {
-          mongoUrl: 'mongodb://localhost:27017',
+          type: 'postgres',
+          url: 'postgresql://localhost:5432/testdb',
           database: 'testdb'
         }
       });
@@ -183,19 +160,18 @@ describe('Storage Module', () => {
 
     describe('getFlows', () => {
       it('should call findAll with flows collection', async () => {
-        const mockFlows = [{ id: 'flow1' }, { id: 'flow2' }];
-        _mockAdapter.findAll.mockResolvedValue(mockFlows);
+        _mockAdapter.findAll.mockResolvedValue([{ id: '1', type: 'tab' }]);
 
         const result = await storageModule.getFlows();
 
         expect(_mockAdapter.findAll).toHaveBeenCalledWith('nodered-flows');
-        expect(result).toEqual(mockFlows);
+        expect(result).toEqual([{ id: '1', type: 'tab' }]);
       });
     });
 
     describe('saveFlows', () => {
       it('should call saveAll with flows collection and data', async () => {
-        const flows = [{ id: 'flow1' }, { id: 'flow2' }];
+        const flows = [{ id: '1', type: 'tab' }];
 
         await storageModule.saveFlows(flows);
 
@@ -204,87 +180,128 @@ describe('Storage Module', () => {
     });
 
     describe('getCredentials', () => {
-      it('should call findAll with credentials collection', async () => {
-        const mockCreds = [{ node: 'node1', creds: {} }];
-        _mockAdapter.findAll.mockResolvedValue(mockCreds);
+      it('should call findAll with credentials collection and return object', async () => {
+        _mockAdapter.findAll.mockResolvedValue([{ user1: 'pass1' }]);
 
         const result = await storageModule.getCredentials();
 
         expect(_mockAdapter.findAll).toHaveBeenCalledWith('nodered-credentials');
-        expect(result).toEqual(mockCreds);
+        expect(result).toEqual({ user1: 'pass1' });
+      });
+
+      it('should return empty object when no credentials exist', async () => {
+        _mockAdapter.findAll.mockResolvedValue([]);
+
+        const result = await storageModule.getCredentials();
+
+        expect(_mockAdapter.findAll).toHaveBeenCalledWith('nodered-credentials');
+        expect(result).toEqual({});
       });
     });
 
     describe('saveCredentials', () => {
-      it('should call saveAll with credentials collection and data', async () => {
-        const credentials = [{ node: 'node1', creds: {} }];
+      it('should call saveAll with credentials collection and array data', async () => {
+        const credentials = { user1: 'pass1' };
 
         await storageModule.saveCredentials(credentials);
 
-        expect(_mockAdapter.saveAll).toHaveBeenCalledWith('nodered-credentials', credentials);
+        expect(_mockAdapter.saveAll).toHaveBeenCalledWith('nodered-credentials', [credentials]);
+      });
+
+      it('should pass empty array when credentials are empty', async () => {
+        await storageModule.saveCredentials({});
+
+        expect(_mockAdapter.saveAll).toHaveBeenCalledWith('nodered-credentials', []);
       });
     });
 
     describe('getSettings', () => {
-      it('should call findAll with settings collection', async () => {
-        const mockSettings = [{ key: 'value' }];
-        _mockAdapter.findAll.mockResolvedValue(mockSettings);
+      it('should call findAll with settings collection and return object', async () => {
+        _mockAdapter.findAll.mockResolvedValue([{ theme: 'dark' }]);
 
         const result = await storageModule.getSettings();
 
         expect(_mockAdapter.findAll).toHaveBeenCalledWith('nodered-settings');
-        expect(result).toEqual(mockSettings);
+        expect(result).toEqual({ theme: 'dark' });
+      });
+
+      it('should return empty object when no settings exist', async () => {
+        _mockAdapter.findAll.mockResolvedValue([]);
+
+        const result = await storageModule.getSettings();
+
+        expect(_mockAdapter.findAll).toHaveBeenCalledWith('nodered-settings');
+        expect(result).toEqual({});
       });
     });
 
     describe('saveSettings', () => {
-      it('should call saveAll with settings collection and data', async () => {
-        const settings = [{ key: 'value' }];
+      it('should call saveAll with settings collection and array data', async () => {
+        const settings = { theme: 'dark' };
 
         await storageModule.saveSettings(settings);
 
-        expect(_mockAdapter.saveAll).toHaveBeenCalledWith('nodered-settings', settings);
+        expect(_mockAdapter.saveAll).toHaveBeenCalledWith('nodered-settings', [settings]);
+      });
+
+      it('should pass empty array when settings are empty', async () => {
+        await storageModule.saveSettings({});
+
+        expect(_mockAdapter.saveAll).toHaveBeenCalledWith('nodered-settings', []);
       });
     });
 
     describe('getSessions', () => {
-      it('should call findAll with sessions collection', async () => {
-        const mockSessions = [{ session: 'data' }];
-        _mockAdapter.findAll.mockResolvedValue(mockSessions);
+      it('should call findAll with sessions collection and return object', async () => {
+        _mockAdapter.findAll.mockResolvedValue([{ session1: 'data1' }]);
 
         const result = await storageModule.getSessions();
 
         expect(_mockAdapter.findAll).toHaveBeenCalledWith('nodered-sessions');
-        expect(result).toEqual(mockSessions);
+        expect(result).toEqual({ session1: 'data1' });
+      });
+
+      it('should return empty object when no sessions exist', async () => {
+        _mockAdapter.findAll.mockResolvedValue([]);
+
+        const result = await storageModule.getSessions();
+
+        expect(_mockAdapter.findAll).toHaveBeenCalledWith('nodered-sessions');
+        expect(result).toEqual({});
       });
     });
 
     describe('saveSessions', () => {
-      it('should call saveAll with sessions collection and data', async () => {
-        const sessions = [{ session: 'data' }];
+      it('should call saveAll with sessions collection and array data', async () => {
+        const sessions = { session1: 'data1' };
 
         await storageModule.saveSessions(sessions);
 
-        expect(_mockAdapter.saveAll).toHaveBeenCalledWith('nodered-sessions', sessions);
+        expect(_mockAdapter.saveAll).toHaveBeenCalledWith('nodered-sessions', [sessions]);
+      });
+
+      it('should pass empty array when sessions are empty', async () => {
+        await storageModule.saveSessions({});
+
+        expect(_mockAdapter.saveAll).toHaveBeenCalledWith('nodered-sessions', []);
       });
     });
 
     describe('getLibraryEntry', () => {
       it('should call findOneByPath with type and path', async () => {
-        const mockEntry = { content: 'data' };
-        _mockAdapter.findOneByPath.mockResolvedValue(mockEntry);
+        _mockAdapter.findOneByPath.mockResolvedValue({ body: 'test' });
 
         const result = await storageModule.getLibraryEntry('functions', '/my/function');
 
         expect(_mockAdapter.findOneByPath).toHaveBeenCalledWith('functions', '/my/function');
-        expect(result).toEqual(mockEntry);
+        expect(result).toEqual({ body: 'test' });
       });
     });
 
     describe('saveLibraryEntry', () => {
       it('should call saveOrUpdateByPath with type, path, meta and body', async () => {
-        const meta = { type: 'function' };
-        const body = 'function code here';
+        const meta = { x: 1 };
+        const body = 'function code';
 
         await storageModule.saveLibraryEntry('functions', '/my/function', meta, body);
 
